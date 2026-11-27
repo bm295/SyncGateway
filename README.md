@@ -85,3 +85,10 @@ Persisted checkpoints require durable history before production use. Cursors are
 scoped to a tenant and must not be reused after its history is reset.
 
 Reference: [Couchbase changes feed](https://docs.couchbase.com/sync-gateway/current/deploy/changes-feed.html).
+
+## Presentation
+
+- [SyncGateway overview (PowerPoint, Vietnamese)](docs/presentation/SyncGateway-overview.pptx)
+- [Slide content and source references](docs/presentation/SyncGateway-presentation.md)
+
+The deck describes architecture, sync flows, cursor checkpoints, conflict handling, and production gaps based on source snapshot `42af099`.
