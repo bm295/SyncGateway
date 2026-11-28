@@ -43,7 +43,7 @@ public sealed class InMemorySyncChangeStoreTests
         var ids = new List<string>();
         while (!Task.WhenAll(writers).IsCompleted)
         {
-            var batch = await store.ReadChangesAsync("tenant", cursor, 17, default);
+            var batch = await store.ReadChangesAsync("tenant", "order", cursor, 17, default);
             cursor = batch.NextSequence;
             ids.AddRange(batch.Changes.Select(x => x.EntityId));
             await Task.Yield();
@@ -51,7 +51,7 @@ public sealed class InMemorySyncChangeStoreTests
         await Task.WhenAll(writers);
         while (true)
         {
-            var batch = await store.ReadChangesAsync("tenant", cursor, 17, default);
+            var batch = await store.ReadChangesAsync("tenant", "order", cursor, 17, default);
             if (batch.Changes.Count == 0) break;
             cursor = batch.NextSequence;
             ids.AddRange(batch.Changes.Select(x => x.EntityId));
@@ -59,7 +59,7 @@ public sealed class InMemorySyncChangeStoreTests
         Assert.Equal(500, cursor);
         Assert.Equal(500, ids.Count);
         Assert.Equal(500, ids.Distinct().Count());
-        Assert.Empty((await store.ReadChangesAsync("other", 0, 200, default)).Changes);
+        Assert.Empty((await store.ReadChangesAsync("other", "order", 0, 200, default)).Changes);
     }
 
     private static SyncChange Change(string type, string id) => new(

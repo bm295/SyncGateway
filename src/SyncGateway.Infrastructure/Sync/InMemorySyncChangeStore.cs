@@ -54,7 +54,7 @@ public sealed class InMemorySyncChangeStore : ISyncChangeStore
             return Task.FromResult<IReadOnlyCollection<SyncChange>>(store.Entities.Values.ToArray());
     }
 
-    public Task<SyncChangeBatch> ReadChangesAsync(string tenantId, long afterSequence, int limit,
+    public Task<SyncChangeBatch> ReadChangesAsync(string tenantId, string entityType, long afterSequence, int limit,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -63,9 +63,24 @@ public sealed class InMemorySyncChangeStore : ISyncChangeStore
         var store = stores.GetOrAdd(tenantId, _ => new TenantStore());
         lock (store)
         {
-            var entries = store.Log.Where(x => x.Sequence > afterSequence).Take(limit).ToArray();
+            var entries = new List<SyncChangeLog>(limit);
+            var nextSequence = afterSequence;
+            foreach (var entry in store.Log.Where(x => x.Sequence > afterSequence))
+            {
+                nextSequence = entry.Sequence;
+                if (!string.Equals(entry.Change.EntityType, entityType, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                entries.Add(entry);
+                if (entries.Count == limit)
+                    break;
+            }
+
+            if (entries.Count < limit)
+                nextSequence = Math.Max(nextSequence, store.Sequence);
+
             return Task.FromResult(new SyncChangeBatch(
-                entries.Length == 0 ? afterSequence : entries[^1].Sequence,
+                nextSequence,
                 entries.Select(x => x.Change).ToArray()));
         }
     }

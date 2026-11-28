@@ -12,9 +12,10 @@ This repository now includes an initial implementation of the Sync Gateway plan 
 
 ### Centralized middleware behavior
 - Clients call `GET /api/sync-plan/{tenantId}/{clientId}` to fetch plan metadata.
-- Clients call `POST /api/sync/{tenantId}/{clientId}` for sync execution.
+- Clients call `POST /api/sync/{tenantId}/{clientId}` for sync execution and declare one `entityType` per request.
 - Gateway enforces API key authentication (`X-Api-Key`).
 - Backend sync orchestration is encapsulated behind the application `ISyncEngine` port.
+- Cursor tokens are scoped to tenant, client, and entity type. Clients keep one opaque checkpoint per scope; pull returns only the selected resource and advances over unrelated feed entries. Existing numeric cursors must be reset when adopting the versioned token contract.
 
 
 ### Inbound and outbound sync purpose
@@ -27,7 +28,7 @@ This repository now includes an initial implementation of the Sync Gateway plan 
 - Supports push, pull, and bidirectional sync modes.
 - Applies upsert/delete changes into a tenant-scoped in-memory store.
 - Performs basic optimistic-version conflict detection for upserts.
-- Returns a server cursor and conflict details.
+- Returns a scoped server cursor and conflict details.
 - Exposes an in-memory sync plan contract (resources, direction, interval, conflict policy, batch size, filters, version).
 
 ### Project structure

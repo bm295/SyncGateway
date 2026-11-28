@@ -5,6 +5,7 @@ namespace SyncGateway.Application.Sync;
 public sealed record SyncCommand(
     string TenantId,
     string ClientId,
+    string EntityType,
     string? Cursor,
     IReadOnlyCollection<SyncChange> Changes,
     SyncDirection Direction,

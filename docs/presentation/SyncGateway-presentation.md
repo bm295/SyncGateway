@@ -44,7 +44,7 @@ Client lấy plan rồi thực hiện sync
 
 - 1. GET /api/sync-plan/{tenantId}/{clientId} trả metadata.
 - 2. Client chọn changes, direction và lịch chạy theo plan.
-- 3. POST /api/sync/{tenantId}/{clientId} qua API key và validation.
+- 3. POST /api/sync/{tenantId}/{clientId} với entityType, qua API key và validation.
 - 4. Engine áp dụng inbound rồi đọc outbound khi direction cho phép.
 
 Nguồn:
@@ -69,9 +69,9 @@ Nguồn:
 
 Checkpoint đánh dấu phần client đã áp dụng
 
-- Null cursor bắt đầu ở sequence 0. Cursor thuộc phạm vi tenant.
+- Null cursor bắt đầu ở sequence 0. Cursor token thuộc tenant, client và entityType; client lưu riêng từng cursor.
 - Log giữ cả nhiều lần cập nhật cùng entity và delete tombstone.
-- nextCursor là sequence cuối trang. Trang rỗng giữ vị trí cũ.
+- nextCursor là token opaque; feed chỉ trả change của entityType và tiến qua các entry không khớp filter.
 - Client chỉ lưu checkpoint sau khi áp dụng toàn bộ trang thành công.
 
 Nguồn:
@@ -80,12 +80,12 @@ Nguồn:
 
 ## 7. Ví dụ phân trang
 
-500 entries tạo ba trang có dữ liệu
+500 changes của cùng resource tạo ba trang có dữ liệu
 
-- Lần 1: cursor 0, nhận 200 entries, nextCursor 200.
-- Lần 2: cursor 200, nhận 200 entries, nextCursor 400.
-- Lần 3: cursor 400, nhận 100 entries, nextCursor 500.
-- Lần 4: cursor 500, trang rỗng. Retry cursor cũ phát lại trang.
+- Lần 1: cursor null, nhận 200 entries, nextCursor là token.
+- Lần 2: gửi token trước, nhận 200 entries và token tiếp theo.
+- Lần 3: gửi token tiếp theo, nhận 100 entries.
+- Lần 4: gửi token cuối, trang rỗng. Retry cursor cũ phát lại trang.
 
 Nguồn:
 - [tests/SyncGateway.Tests/Sync/InMemorySyncEngineTests.cs](https://github.com/bm295/SyncGateway/blob/42af0997df0706e0cfbf4b50cec29d17711513ba/tests/SyncGateway.Tests/Sync/InMemorySyncEngineTests.cs)

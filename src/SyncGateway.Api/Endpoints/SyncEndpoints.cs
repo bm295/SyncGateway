@@ -18,7 +18,7 @@ public static class SyncEndpoints
             ISyncEngine engine,
             CancellationToken cancellationToken) =>
         {
-            var validationErrors = validator.Validate(request);
+            var validationErrors = validator.Validate(request, tenantId, clientId);
             if (validationErrors.Count > 0)
             {
                 return Results.BadRequest(new { errors = validationErrors });
@@ -27,6 +27,7 @@ public static class SyncEndpoints
             var command = new SyncCommand(
                 TenantId: tenantId,
                 ClientId: clientId,
+                EntityType: request.EntityType,
                 Cursor: request.Cursor,
                 Changes: request.Changes,
                 Direction: request.Direction,

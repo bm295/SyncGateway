@@ -58,6 +58,7 @@ curl -X POST "http://localhost:5000/api/sync/default/client-a" \
   -H "Content-Type: application/json" \
   -H "X-Api-Key: local-dev-api-key" \
   -d '{
+    "entityType": "order",
     "cursor": null,
     "direction": "BiDirectional",
     "correlationId": "corr-001",
@@ -68,13 +69,18 @@ curl -X POST "http://localhost:5000/api/sync/default/client-a" \
 ## Pull checkpoints
 
 The generic in-memory engine keeps an ordered change log per tenant, including delete
-tombstones and repeated updates. A null cursor starts at sequence 0. Pull and
-BiDirectional return at most 200 log entries after the supplied sequence.
-`nextCursor` is the last returned sequence; an empty batch keeps the input position.
-Push preserves the pull checkpoint. Continue pulling until an empty batch is returned.
-Save the checkpoint only after successfully applying the entire batch to the local
-database (ideally in the same local transaction). Retrying an unsaved checkpoint
-replays the batch; clients must apply changes idempotently.
+tombstones and repeated updates. Each request declares one `entityType`; all pushed
+changes must match it, and Pull returns only changes for that resource. A null cursor
+starts at sequence 0. Cursor tokens are scoped to the tenant, client, and entity type;
+clients must treat them as opaque and keep a separate checkpoint for each scope.
+Pull and BiDirectional return at most 200 matching changes after the supplied cursor.
+The token advances over unrelated resource entries as well, so filtered feeds do not
+re-scan them indefinitely. Push preserves its scoped pull checkpoint. Continue pulling
+until an empty batch is returned. Save the checkpoint only after successfully applying
+the entire batch to the local database (ideally in the same local transaction).
+Retrying an unsaved checkpoint replays the batch; clients must apply changes idempotently.
+The cursor format is versioned; existing numeric cursors must be reset to `null` when
+upgrading clients to this API contract.
 
 Sequence allocation, state mutation and log publication share a per-tenant lock,
 so a reader cannot skip a write that becomes visible late. A persistent adapter must

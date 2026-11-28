@@ -3,6 +3,7 @@ using SyncGateway.Domain.Sync;
 namespace SyncGateway.Api.Contracts;
 
 public sealed record SyncRequest(
+    string EntityType,
     string? Cursor,
     SyncDirection Direction,
     string CorrelationId,
